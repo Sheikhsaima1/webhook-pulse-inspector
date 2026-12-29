@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Webhook Pulse Inspector</title>
+  <style>
+    body { font-family:Inter,system-ui,sans-serif; background:#090b10; color:#f8fafc; margin:0; padding:24px; }
+    .wrap { max-width:960px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+    button { background:#22c55e; color:#051109; border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; }
+    .card { background:#101521; border:1px solid #1f2a3d; border-radius:12px; padding:14px; margin-bottom:12px; }
+    pre { background:#06080c; padding:10px; border-radius:8px; overflow:auto; font-size:12px; color:#a3e635; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 style="margin:0;font-size:22px">Webhook Pulse Inspector</h1>
+        <p style="margin:4px 0 0;color:#94a3b8;font-size:13px">POST JSON payloads to <code>/ingest</code> to inspect them live via SSE.</p>
+      </div>
+      <button id="sendBtn" type="button">Send Test Webhook</button>
+    </header>
+    <div id="list"></div>
+  </div>
+  <script>
+    (function () {
+      var list = document.getElementById('list');
+      function render(items) {
+        list.innerHTML = items.length ? '' : '<div class="card">No webhooks captured yet. Click "Send Test Webhook" or POST to /ingest.</div>';
+        items.forEach(function (ev) {
+          var el = document.createElement('div');
+          el.className = 'card';
+          el.innerHTML = '<strong>' + ev.id + '</strong> · ' + ev.receivedAt + '<pre></pre>';
+          el.querySelector('pre').textContent = ev.body;
+          list.appendChild(el);
+        });
+      }
+      fetch('/api/events').then(function (r) { return r.json(); }).then(function (d) { render(d.events || []); });
+      var es = new EventSource('/api/stream');
+      es.addEventListener('webhook', function () {
+        fetch('/api/events').then(function (r) { return r.json(); }).then(function (d) { render(d.events || []); });
+      });
+      document.getElementById('sendBtn').onclick = function () {
+        fetch('/ingest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'billing.meter.alert', calls: 310000, ts: new Date().toISOString() })
+        });
+      };
+    })();
+  </script>
+</body>
+</html>

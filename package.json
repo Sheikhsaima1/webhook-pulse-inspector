@@ -1,0 +1,10 @@
+{
+  "name": "webhook-pulse-inspector",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js HTTP webhook debugger, HMAC-SHA256 verifier, and real-time SSE payload inspector.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  }
+}
